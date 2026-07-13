@@ -9,7 +9,7 @@ def main():
 
     # 1. โหลดโมเดล (ใช้แบบ 4-bit เพื่อประหยัด RAM)
     # สามารถเปลี่ยนเป็น "unsloth/Qwen1.5-7B" หรือเวอร์ชั่นที่ตรงกับ Qwen3.5:9B ของคุณ
-    model_name = "unsloth/Qwen1.5-7B" 
+    model_name = "Qwen/Qwen3-0.6B" 
     max_seq_length = 2048
     dtype = None 
     load_in_4bit = True
@@ -44,7 +44,7 @@ def main():
         print("Loading Dataset...")
         dataset = load_dataset("json", data_files="my_data.jsonl", split="train")
     except Exception as e:
-        print("❌ Error: ไม่พบไฟล์ my_data.jsonl กรุณาสร้างข้อมูลตามตัวอย่างในคู่มือ")
+        print(f"❌ Error: {e}")
         return
 
     def format_prompts(examples):
