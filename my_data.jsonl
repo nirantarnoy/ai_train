@@ -48,3 +48,4 @@
 {"instruction": "เขียนโปรแกรม", "input": "เขียนโค้ด Python สำหรับพิมพ์คำว่า Hello World", "output": "print('Hello World')"}
 {"instruction": "อธิบายสิ่งต่อไปนี้", "input": "API คืออะไร?", "output": "API (Application Programming Interface) คือช่องทางและข้อตกลงที่ให้โปรแกรมหรือแอปพลิเคชันต่างๆ สามารถเชื่อมต่อและสื่อสารแลกเปลี่ยนข้อมูลกันได้"}
 {"instruction": "ตอบคำถามต่อไปนี้", "input": "URL ย่อมาจากอะไร?", "output": "Uniform Resource Locator"}
+{"instruction": "ตอบคำถามต่อไปนี้", "input": "CIC คือชื่อของอะไร", "output": "ชื่อของบริษัทอุตสาหกรรมตราอูฐ จำกัด CAMEL INDUSTRIES CO.,LTD ผู้ผลิตและจำหน่ายยางมอเตอร์ไซค์คุณภาพ"}
