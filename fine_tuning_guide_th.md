@@ -100,25 +100,113 @@ torch.cuda.empty_cache()  # 3. สั่ง PyTorch คืนพื้นที�
 ## 📌 4. ขั้นตอนการ Fine-Tune (Step-by-Step)
 
 ### Step 3.1: สิ่งที่ต้องเตรียมและติดตั้งไลบรารีที่จำเป็น
-**ข้อกำหนดเบื้องต้น (สำหรับ Windows):**
-- เครื่องคอมพิวเตอร์ของคุณควรมี **Nvidia GPU** และติดตั้ง [CUDA Toolkit 12.1](https://developer.nvidia.com/cuda-downloads) ไว้ในเครื่องก่อน เพื่อให้ PyTorch ดึงพลังการ์ดจอมาใช้ได้อย่างเต็มที่
 
-เปิด Terminal (Command Prompt หรือ PowerShell) แล้วรันคำสั่งเพื่อติดตั้งไลบรารีตามลำดับดังนี้:
+#### 1. สิ่งที่ต้องเตรียมบนเครื่อง Host Machine
+- **NVIDIA GPU:** แนะนำการ์ดจอมี VRAM 12GB - 24GB+ (เช่น RTX 3060 12GB, 3090, 4090, A100)
+- **NVIDIA Driver:** เวอร์ชัน 525.x ขึ้นไป
+- **NVIDIA Container Toolkit:** (หากต้องการรันด้วย Docker) ช่วยให้ Docker ดึงพลัง GPU มาใช้ภายใน Container ได้
 
-**1. ติดตั้ง PyTorch (เวอร์ชันรองรับ CUDA 12.1)**
+#### 2. ตาราง Library & Tool ทั้งหมดที่ต้องติดตั้งใน Environment
+| หมวดหมู่ | Tool / Library | หน้าที่และความสำคัญ |
+| :--- | :--- | :--- |
+| **Core Framework** | **PyTorch (CUDA 12.1)** | เครื่องจักรคำนวณ Tensor และ AutoGrad บน GPU |
+| **Acceleration Engine** | **Unsloth** | เร่งความเร็วการเทรน 2 เท่า และลดการใช้ VRAM ลง 60-80% |
+| **Quantization** | **BitsAndBytes** | ทำ Quantization โมเดลเป็น 4-bit / 8-bit สำหรับ QLoRA |
+| **LoRA Management** | **PEFT** | จัดการสร้าง/อัปเดต Adapter Weights (LoRA) |
+| **Model & Training** | **Transformers, Accelerate, TRL** | โหลดโครงสร้าง LLM และมี `SFTTrainer` สำหรับเทรน |
+| **Data Processing** | **Datasets, Sentencepiece, Tiktoken** | โหลดไฟล์ Dataset JSONL และตัดคำ (Tokenizer) |
+| **Build & Export Tools** | **CMake, Ninja, g++** | คอมไพล์ CUDA Kernels และเซฟออกเป็นไฟล์ **GGUF** |
+
+---
+
+### 🐳 Option A: การติดตั้งด้วย Docker (แนะนำเป็นอย่างยิ่ง)
+เราได้สร้างไฟล์ `Dockerfile` และ `docker-compose.yml` ไว้ให้พร้อมในโครงการแล้ว
+
+#### 1. ไฟล์ [Dockerfile](file:///d:/python_project/ai_train/Dockerfile)
+```dockerfile
+FROM nvidia/cuda:12.8.0-devel-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
+ENV TORCH_CUDA_ARCH_LIST="8.0;8.6;8.9;9.0;12.0"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 python3-pip python3-dev git wget curl build-essential cmake ninja-build \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN ln -sf /usr/bin/python3 /usr/bin/python
+RUN python -m pip install --upgrade pip setuptools wheel
+
+# ติดตั้ง PyTorch รองรับ CUDA 12.8 (รองรับ RTX 50 Series / sm_120)
+RUN pip install --no-cache-dir torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128 || \
+    pip install --no-cache-dir --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu128
+
+RUN pip install --no-cache-dir \
+    "unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git" \
+    bitsandbytes peft transformers accelerate trl datasets sentencepiece protobuf tiktoken huggingface_hub scipy ninja
+
+WORKDIR /workspace
+CMD ["bash"]
+```
+
+#### 2. ไฟล์ [docker-compose.yml](file:///d:/python_project/ai_train/docker-compose.yml)
+```yaml
+services:
+  unsloth-trainer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: unsloth_lora_container
+    volumes:
+      - .:/workspace
+      - hf_cache:/root/.cache/huggingface
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    tty: true
+    stdin_open: true
+    working_dir: /workspace
+    command: python train.py
+
+volumes:
+  hf_cache:
+```
+
+#### 3. คำสั่งการใช้งาน Docker:
+- **เริ่มการเทรนทันที:**
+  ```bash
+  docker compose up --build
+  ```
+- **เปิด Interactive Terminal เข้าไปสั่งงานภายใน Container:**
+  ```bash
+  docker run --gpus all -it -v .:/workspace unsloth_lora_container bash
+  ```
+
+---
+
+### 💻 Option B: การติดตั้งแบบ Local (บน Windows / Linux โดยตรง)
+หากไม่ต้องการใช้ Docker สามารถติดตั้งผ่าน `requirements.txt` ที่เตรียมไว้ให้ในโครงการ:
+
 ```bash
+pip install -r requirements.txt
+```
+
+หรือติดตั้งทีละคำสั่ง:
+```bash
+# 1. ติดตั้ง PyTorch CUDA 12.1
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
-```
 
-**2. ติดตั้ง Unsloth**
-```bash
-pip install "unsloth[cu121-torch240] @ git+https://github.com/unslothai/unsloth.git"
-```
-*(หากคำสั่งด้านบนรันไม่ผ่าน สามารถใช้คำสั่งพื้นฐานคือ `pip install unsloth` ได้)*
+# 2. ติดตั้ง Unsloth
+pip install "unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git"
 
-**3. ติดตั้งไลบรารีจัดการโมเดลและข้อมูลเสริม (Transformers, Datasets, TRL, ฯลฯ)**
-```bash
-pip install transformers datasets trl peft accelerate bitsandbytes xformers
+# 3. ติดตั้ง Dependencies เสริม
+pip install bitsandbytes peft transformers accelerate trl datasets sentencepiece protobuf tiktoken huggingface_hub scipy ninja
 ```
 
 ### Step 3.2: เตรียมข้อมูล (Dataset)

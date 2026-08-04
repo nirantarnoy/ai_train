@@ -1,0 +1,28 @@
+services:
+  unsloth-trainer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: unsloth_lora_container
+    volumes:
+      # Mount โฟลเดอร์ปัจจุบันเข้าไปที่ /workspace ใน Container
+      - .:/workspace
+      # Mount Cache ของ Hugging Face เพื่อไม่ต้องโหลดโมเดลใหม่ทุกครั้งที่รัน Container
+      - hf_cache:/root/.cache/huggingface
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+      - HF_TOKEN=${HF_TOKEN:-}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    tty: true
+    stdin_open: true
+    working_dir: /workspace
+    command: python train.py
+
+volumes:
+  hf_cache:
