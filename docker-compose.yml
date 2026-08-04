@@ -21,8 +21,9 @@ services:
               capabilities: [gpu]
     tty: true
     stdin_open: true
-    working_dir: /workspace
-    command: python train.py
+    # หากต้องการให้เปิด Container ทิ้งไว้เพื่อเข้าไปสั่งงานเอง ให้ใช้ bash
+    # หากต้องการให้สั่งเทรนอัตโนมัติทันทีที่ up ให้เปลี่ยนเป็น command: python train.py
+    command: bash
 
 volumes:
   hf_cache:

@@ -172,16 +172,29 @@ services:
     tty: true
     stdin_open: true
     working_dir: /workspace
-    command: python train.py
+    # ตั้งค่าให้เปิด Shell ค้างไว้ เพื่อให้เข้าไปสั่งรัน python train.py เมื่อพร้อม
+    command: bash
 
 volumes:
   hf_cache:
 ```
 
 #### 3. คำสั่งการใช้งาน Docker:
-- **เริ่มการเทรนทันที:**
+- **ขั้นตอนที่ 1: สร้าง Environment อย่างเดียว (ยังไม่รันเทรน):**
   ```bash
-  docker compose up --build
+  docker compose build --no-cache
+  ```
+- **ขั้นตอนที่ 2: เริ่ม Container และเข้าไปใช้งานแบบ Interactive (เข้าไปสั่งรันโค้ดเอง):**
+  ```bash
+  docker compose run --rm unsloth-trainer bash
+  ```
+  เมื่อเข้าไปใน Container แล้ว สามารถสั่งเทรนได้ด้วยคำสั่ง:
+  ```bash
+  python train.py
+  ```
+- **(ทางเลือก) สั่งเทรนอัตโนมัติทันที:**
+  ```bash
+  docker compose run --rm unsloth-trainer python train.py
   ```
 - **เปิด Interactive Terminal เข้าไปสั่งงานภายใน Container:**
   ```bash
