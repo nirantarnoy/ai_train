@@ -31,7 +31,8 @@ def main():
         print(f"Loading New Dataset from {data_file}...")
         dataset = load_dataset("json", data_files=data_file, split="train")
     except Exception as e:
-        print(f"❌ Error: ไม่พบไฟล์ {data_file} กรุณาสร้างข้อมูลชุดใหม่ก่อนรัน")
+        print(f"❌ Error: โหลดไฟล์ข้อมูลล้มเหลว (อาจไม่ใช่เพราะหาไฟล์ไม่เจอ แต่อาจเป็นปัญหาโค้ด/ข้อมูลด้านใน)")
+        print(f"🔥 ข้อผิดพลาดที่แท้จริงคือ: {e}")
         return
 
     def format_prompts(examples):
