@@ -230,7 +230,11 @@ pip install bitsandbytes peft transformers accelerate trl datasets sentencepiece
 ```
 
 ### Step 3.3: โค้ด Python สำหรับ Fine-Tuning
-เราได้สร้างไฟล์ `train.py` ไว้ให้แล้ว สามารถเรียกใช้งานได้เลย
+เราได้สร้างไฟล์ `train.py` ไว้ให้แล้ว สามารถเรียกใช้งานคำสั่งเพื่อเริ่มต้นการเทรน (Fine-Tuning) ได้เลย:
+
+```bash
+python train.py
+```
 
 ---
 
