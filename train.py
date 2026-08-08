@@ -48,14 +48,10 @@ def main():
         return
 
     def format_prompts(examples):
-        instructions = examples["instruction"]
-        inputs       = examples["input"]
-        outputs      = examples["output"]
-        texts = []
-        for instruction, input, output in zip(instructions, inputs, outputs):
-            # Format Prompt สำหรับเทรน
-            text = f"Instruction: {instruction}\nInput: {input}\nOutput: {output}"
-            texts.append(text)
+        texts = [
+            f"Instruction: {inst}\nInput: {inp}\nOutput: {out}"
+            for inst, inp, out in zip(examples["instruction"], examples["input"], examples["output"])
+        ]
         return { "text" : texts }
 
     dataset = dataset.map(format_prompts, batched = True)
@@ -70,8 +66,8 @@ def main():
         max_seq_length = max_seq_length,
         dataset_num_proc = 2,
         args = TrainingArguments(
-            per_device_train_batch_size = 2,
-            gradient_accumulation_steps = 4,
+            per_device_train_batch_size = 1, # ปรับลงเป็น 1 เพื่อประหยัด RAM สูงสุด
+            gradient_accumulation_steps = 8, # เพิ่มขึ้นเพื่อให้ effective batch size เท่าเดิม (1 * 8 = 8)
             warmup_steps = 5,
             max_steps = 60, # สามารถเปลี่ยนเป็น num_train_epochs = 3 แทนได้
             learning_rate = 2e-4,
@@ -95,12 +91,7 @@ def main():
     model.save_pretrained("lora_model") 
     tokenizer.save_pretrained("lora_model")
 
-    # 6. ส่งออกเป็น GGUF เพื่อนำไปใช้กับ Ollama
-    print("📦 Exporting to GGUF format...")
-    # q4_k_m คือการบีบอัดระดับกลางที่รันบน Ollama ได้ดี
-    model.save_pretrained_gguf("model_gguf", tokenizer, quantization_method = "q4_k_m")
-    
-    print("✅ เสร็จสมบูรณ์! ตอนนี้คุณสามารถนำโฟลเดอร์ model_gguf ไปใช้งานบน Ollama ได้เลย")
+    print("✅ ฝึกสอนเสร็จสมบูรณ์! โฟลเดอร์ lora_model พร้อมใช้งาน (สามารถรัน export_gguf.py ต่อเพื่อแปลงเป็น GGUF ได้เลย)")
 
 if __name__ == "__main__":
     main()
